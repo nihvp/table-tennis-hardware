@@ -1,0 +1,2 @@
+# CircuitMaker files use mixed CR/CRLF line endings: never convert them
+*.CKT -text
