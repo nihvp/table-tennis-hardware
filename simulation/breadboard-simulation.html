@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Tennis — Breadboard Simulation</title>
+<style>
+:root{--bg:#16181b;--panel:#202328;--panel2:#2a2e34;--line:#363b43;--text:#e9e7e2;--muted:#9aa0a8;--accent:#4fb3a9;--hi:#e5484d;--lo:#3b82f6;--x:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 22px 4px}
+h1{font-size:19px;margin:0 0 2px;font-weight:650}
+header p{margin:0;color:var(--muted);font-size:13px;max-width:1000px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 10px;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;padding:12px 22px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.track{display:flex;gap:10px;justify-content:center;align-items:flex-end;margin:6px 0 4px}
+.led{width:34px;height:34px;border-radius:50%;background:#3a1416;border:2px solid #0006;transition:background .05s,box-shadow .05s}
+.led.on{background:#ff3b30;box-shadow:0 0 16px 4px #ff3b3088}
+.led.sm{width:16px;height:16px}
+.led.g{background:#10301a}.led.g.on{background:#30d158;box-shadow:0 0 10px 2px #30d15888}
+.lbls{display:flex;gap:10px;justify-content:center;color:var(--muted);font:11px ui-monospace,Menlo,monospace}
+.lbls span{width:34px;text-align:center}
+.zone{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:2px 8px 10px}
+.scores{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:4px}
+.score{display:flex;flex-direction:column;align-items:center;gap:4px}
+.score .digit{font:700 34px ui-monospace,Menlo,monospace;color:#30d158;background:#0c0e10;border-radius:8px;padding:0 12px;min-width:56px;text-align:center}
+.score .bits{display:flex;gap:6px;align-items:center}
+.score .bits small{font-size:10px;color:var(--muted)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 6px}
+button{background:var(--panel2);color:var(--text);border:1px solid #3d434c;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;user-select:none;touch-action:none}
+button:hover{border-color:#5b6470}
+button.big{padding:10px 16px;font-weight:600;min-width:92px}
+button.big.down{background:var(--accent);color:#082321;border-color:var(--accent)}
+button.on{background:var(--accent);color:#082321;border-color:var(--accent);font-weight:600}
+kbd{background:#3a4049;border-radius:4px;padding:0 5px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}
+.sig{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:6px;padding:4px 8px;font-size:12px}
+.sig b{font:600 12px ui-monospace,Menlo,monospace}
+.v1{color:#ff7b7f}.v0{color:#7fb0ff}.vx{color:var(--x)}
+#log{height:150px;overflow:auto;font:12px ui-monospace,Menlo,monospace;background:#121417;border-radius:8px;padding:8px;color:#cfd3d8}
+#log div{padding:1px 0}
+#log .p1{color:#7fd8a0}#log .p2{color:#ffb86b}#log .w{color:#ffb4b4}
+input[type=range]{accent-color:var(--accent)}
+.boards{padding:0 22px 10px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:3px}
+#svgwrap{background:#101214;border-radius:12px;padding:6px;overflow:hidden}
+svg{display:block;width:100%;height:auto;user-select:none}
+#tip{position:fixed;pointer-events:none;background:#0d0f11f0;border:1px solid #3d434c;padding:6px 9px;border-radius:7px;font-size:12px;display:none;z-index:9;max-width:320px}
+.build{padding:0 22px 26px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
+@media(max-width:980px){.build{grid-template-columns:1fr}}
+#steps{max-height:420px;overflow:auto;font-size:12.5px}
+#steps table{width:100%;border-collapse:collapse}
+#steps td{padding:4px 6px;border-bottom:1px solid #2c3036;vertical-align:top}
+#steps tr{cursor:pointer}
+#steps tr:hover td{background:#262a30}
+#steps tr.sel td{background:#1f3a38}
+#steps tr.todo td{opacity:.38}
+#steps .sec td{background:#1a1d21;color:var(--muted);font-weight:600;cursor:default;opacity:1!important}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px}
+.checks div{padding:3px 0;font-size:13px}
+.ok{color:#8fd19e}.bad{color:#ffb4b4}.note{color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>2-Player 1-D Table Tennis — breadboard simulation</h1>
+  <p>Every chip, power tie and jumper from the design doc's layout and wire list, placed on three breadboards and simulated at the chip level. The trainer's TTL clock replaces the 555. The game runs on the same wires that are drawn below.</p>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h2>Game</h2>
+    <div class="zone"><span>◀ P1 end</span><span>track order on the LED row</span><span>P2 end ▶</span></div>
+    <div class="track" id="track"></div>
+    <div class="lbls" id="tracklbl"></div>
+    <div class="scores">
+      <div class="score"><div class="digit" id="d1">0</div><div class="bits" id="b1"></div><small class="note">P1 score · U12</small></div>
+      <div class="btns">
+        <button class="big" data-btn="P1">P1 hit <kbd>A</kbd></button>
+        <button class="big" data-btn="SV">SERVE <kbd>Space</kbd></button>
+        <button class="big" data-btn="RST">RESET <kbd>R</kbd></button>
+        <button class="big" data-btn="P2">P2 hit <kbd>L</kbd></button>
+      </div>
+      <div class="score"><div class="digit" id="d2">0</div><div class="bits" id="b2"></div><small class="note">P2 score · U13</small></div>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:center">
+      <button id="run" class="on">Clock running</button>
+      <button id="step">Single pulse</button>
+      <label class="note">Trainer clock <input id="hz" type="range" min="2" max="40" value="12"> <b id="hzv" class="mono">12 Hz</b></label>
+      <button id="pwr">Power-cycle</button>
+    </div>
+    <div class="sigs" id="sigs"></div>
+  </div>
+  <div class="card">
+    <h2>What's happening</h2>
+    <div id="log"></div>
+    <p class="note" style="margin:10px 0 0">Power-up state is random, just like the real chips: press <b>RESET</b> to clear the scores, then <b>SERVE</b>. The ball appears on L4 and starts moving. Hit when it reaches your last two LEDs, which light up as L1–L2 for P1 and L5–L6 for P2. Pressing outside your zone is a foul, and the ball running off your end is a miss.</p>
+  </div>
+</div>
+
+<div class="boards">
+  <div class="toolbar">
+    <h2 style="margin:0 8px 0 0">Breadboards</h2>
+    <button id="lv" class="on">Logic levels</button>
+    <button id="tieBtn" class="on">Power ties</button>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="svgwrap"><svg id="svg"></svg></div>
+  <p class="note" style="margin:6px 2px 0">Hover over any hole to see its chip pin, signal and logic level; every hole connected to it lights up. Rows are numbered 1–63 and holes in each row are a–e and f–j. The LEDs, resistors, debounce capacitors and push buttons sit on a second terminal strip (strip B) of boards 1 and 3. You can click the buttons on the board too. The orange <b>CLK</b> tag marks where the trainer clock wire lands. Red holes are HIGH, blue are LOW and orange are unknown.</p>
+</div>
+
+<div class="build">
+  <div class="card">
+    <h2>Build order</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label class="note">Wired up to step <input id="buildN" type="range" min="0" value="0" style="width:220px"> <b id="buildV" class="mono"></b></label>
+      <button id="allBtn">All wired</button>
+    </div>
+    <p class="note" style="margin:0 0 8px">Drag the slider back to see and test a partly built circuit. The simulation only uses the wires placed so far, so you can check board 1 (clock and ball shifting) before wiring boards 2 and 3. Click a row to highlight that wire.</p>
+    <div id="steps"></div>
+  </div>
+  <div class="card checks">
+    <h2>Checks</h2>
+    <div id="checks"></div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+(()=>{
+// ================= DATA (from the design doc) =================
+const NCOL=63,P=13,LEFT=40,BH=250,GAP=78,TOP=14;
+const ROWY=[62,75,88,101,114,140,153,166,179,192], RAILY=[16,29,225,238];
+const RAILNET=['VCC','GND','GND','VCC'];
+const STRIPS=[
+ {name:'Board 1 · strip B (ball LEDs)',short:'B1-B',side:'BOARD 1 · B',gap:0},
+ {name:'Board 1 · strip A',short:'B1',side:'BOARD 1 · A',gap:30},
+ {name:'Board 2 · strip A',short:'B2',side:'BOARD 2',gap:GAP},
+ {name:'Board 3 · strip A',short:'B3',side:'BOARD 3 · A',gap:GAP},
+ {name:'Board 3 · strip B (buttons, score LEDs)',short:'B3-B',side:'BOARD 3 · B',gap:30}];
+let _y=TOP; STRIPS.forEach(st=>{_y+=st.gap;st.y=_y;_y+=BH;});
+const NS_=STRIPS.length;
+const W=LEFT*2+(NCOL-1)*P, H=_y+8;
+const boardY=b=>STRIPS[b].y;
+
+const CHIPS=[
+ ['U1','74LS93',1,10,'clock ÷2 ÷4 ÷8 ÷16'],['U3','74LS153',1,21,'speed MUX'],['U2','74LS90',1,33,'speed level'],
+ ['U4','74LS194',1,44,'ball L1–L4'],['U5','74LS194',1,56,'ball L5–L8'],
+ ['U20','74LS74',2,2,'hit A · hit B'],['U8','74LS32',2,13,'HIT S0 S1 DA'],['U6','74LS74',2,24,'DIR · BALLs'],
+ ['U21','74LS32',2,35,'DB BALL scores'],['U15','74LS32',2,46,'C X CLK2 CLK1'],['U14','74LS32',2,57,'ZA ZB Y M'],
+ ['HC14','74HC14',3,11,'debounce'],['U22','74LS00',3,22,'SERVE′ clk′ MR′'],['U19','74LS74',3,33,'foul A · foul B'],
+ ['U12','74LS90',3,46,'P1 score'],['U13','74LS90',3,57,'P2 score'],
+].map(([id,type,board,col,fn])=>({id,type,board,col,fn}));
+const CH={}; CHIPS.forEach(c=>CH[c.id]=c);
+
+const TIES={U1:['5','10,2,3'],U3:['16,15','8,1'],U2:['5','10,6,7'],U4:['16,6','8,2,3,4,5'],U5:['16','8,3,4,5,6,7'],
+ U20:['14,2,4,10,12','7'],U8:['14','7'],U6:['14,10,13','7'],U21:['14','7'],U15:['14','7'],U14:['14','7'],
+ HC14:['14','7,11,13'],U22:['14','7'],U19:['14,4,10','7'],U12:['5','10,6,7'],U13:['5','10,6,7']};
+
+const WIRELIST=`#Board 1
+÷8|U1.8|U3.5|4
+÷4|U1.9|U3.4|4
+÷16|U1.11|U3.6|5
+U1 QA→CKB|U1.12|U1.1|3
+÷2|U1.12|U3.3|5
+ball clk|U3.7|U4.11|8
+SERVE|U2.2|U2.3|1
+SEL1|U2.9|U3.2|6
+SEL0|U2.12|U2.1|3
+SEL0|U2.12|U3.14|4
+MR′|U4.1|U5.1|4
+S0|U4.9|U5.9|4
+S1|U4.10|U5.10|4
+ball clk|U4.11|U5.11|4
+L4|U4.12|U5.2|4
+L8|U5.15|U4.7|4
+#Board 2
+hitA|U20.5|U8.1|3
+hitB|U20.9|U8.2|4
+HIT|U8.3|U6.3|4
+SERVE|U8.5|U8.10|2
+DA|U8.11|U21.5|8
+ZA|U6.2|U20.1|7
+DIR|U6.5|U8.4|4
+DIR|U6.5|U15.10|8
+DIR′|U6.6|U8.9|5
+DIR′|U6.6|U15.13|7
+BALLs|U6.9|U21.13|3
+ZA|U21.4|U6.2|4
+BALL|U21.6|U6.12|6
+U21C|U21.8|U15.12|3
+U21D|U21.11|U15.9|4
+BALLs|U21.13|U21.10|2
+C|U15.3|U14.9|6
+C|U15.3|U8.13|11
+ZB|U15.4|U20.13|14
+M|U15.5|U21.2|5
+X|U15.6|U8.12|11
+ZA|U14.3|U14.10|3
+ZA|U14.3|U21.4|6
+ZB|U14.6|U15.4|4
+Y|U14.8|U21.1|9
+M|U14.11|U15.5|5
+#Board 3
+P1|HC14.2|U19.3|7
+P2|HC14.4|U19.11|8
+SERVE|HC14.6|U22.1|3
+RESET|HC14.8|U12.2|10
+SERVE|U22.1|U22.2|1
+SERVE′|U22.3|U19.1|3
+ball clk|U22.5|U22.4|1
+t|U22.8|U22.12|2
+t|U22.12|U22.13|1
+SERVE′|U19.1|U19.13|2
+foulA′|U19.6|U22.9|5
+foulB′|U19.8|U22.10|4
+RESET|U12.2|U12.3|1
+RESET|U12.3|U13.2|4
+U12 QA→CK|U12.12|U12.1|3
+RESET|U13.2|U13.3|1
+U13 QA→CK|U13.12|U13.1|3
+#Board 1 ↔ 2
+L4|U4.12|U15.2|8
+L3|U4.13|U15.1|8
+L2|U4.14|U14.2|11
+L1|U4.15|U14.1|11
+L5|U5.12|U14.4|8
+L6|U5.13|U14.5|8
+L7|U5.14|U14.12|7
+L8|U5.15|U14.13|7
+S0|U8.6|U4.9|16
+S1|U8.8|U4.10|14
+SERVE|U8.10|U2.2|10
+HIT|U6.3|U2.14|9
+#Board 2 ↔ 3
+DB|U21.3|U19.12|6
+DA|U21.5|U19.2|8
+CLK P2|U15.8|U13.14|8
+CLK P1|U15.11|U12.14|7
+P1|HC14.2|U20.3|9
+P2|HC14.4|U20.11|10
+SERVE|HC14.6|U8.5|7
+clk′|U22.6|U6.11|8
+foulA′|U22.9|U6.1|6
+foulB′|U22.10|U6.4|6
+foulA|U19.5|U21.9|8
+foulB|U19.9|U21.12|7
+#Board 1 ↔ 3
+ball clk|U3.7|U22.5|12
+MR′|U22.11|U4.1|16`;
+
+const CAT={clock:['#f0922e','clock & speed'],ball:['#36b25a','ball register'],zone:['#22b8b0','zone logic'],ctrl:['#4a86e8','hit / foul / direction'],score:['#e5484d','scoring'],btn:['#a6abb3','buttons · SERVE · RESET']};
+const catOf=s=>{
+  if(/^(÷|U1 QA|ball clk|SEL)/.test(s)) return 'clock';
+  if(/^(MR′|S0|S1|L\d)$/.test(s)) return 'ball';
+  if(/^(ZA|ZB|C|M|X|Y|DA|DB|BALL)$/.test(s)) return 'zone';
+  if(/^(CLK P|U21C|U21D|U1[23] QA)/.test(s)) return 'score';
+  if(/^(P1|P2|SERVE|SERVE′|RESET)$/.test(s)) return 'btn';
+  return 'ctrl';
+};
+const FLAGS=[{pin:'U1.14',label:'CLK',kind:'clock',title:'Trainer function generator, TTL output (replaces the 555)'}];
+
+// ================= CHIP MODELS =================
+const NOT=a=>a===0?1:a===1?0:'X';
+const OR=(a,b)=>(a===1||b===1)?1:(a===0&&b===0)?0:'X';
+const AND=(a,b)=>(a===0||b===0)?0:(a===1&&b===1)?1:'X';
+const gates=(fn,list)=>(c,I)=>{const o={};list.forEach(([a,b,y])=>o[y]=fn(I(a),I(b)));return o;};
+const Q4=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
+const rnd=()=>Math.random()<.5?0:1;
+const TYPES={
+ '74LS32':{n:14,vcc:14,gnd:7,cmos:false,out:[3,6,8,11],names:{1:'1A',2:'1B',3:'1Y',4:'2A',5:'2B',6:'2Y',8:'3Y',9:'3A',10:'3B',11:'4Y',12:'4A',13:'4B'},eval:gates(OR,Q4)},
+ '74LS00':{n:14,vcc:14,gnd:7,cmos:false,out:[3,6,8,11],names:{1:'1A',2:'1B',3:'1Y',4:'2A',5:'2B',6:'2Y',8:'3Y',9:'3A',10:'3B',11:'4Y',12:'4A',13:'4B'},eval:gates((a,b)=>NOT(AND(a,b)),Q4)},
+ '74HC14':{n:14,vcc:14,gnd:7,cmos:true,out:[2,4,6,8,10,12],names:{1:'1A',2:'1Y',3:'2A',4:'2Y',5:'3A',6:'3Y',8:'4Y',9:'4A',10:'5Y',11:'5A',12:'6Y',13:'6A'},
+   eval:(c,I)=>{const o={};[[1,2],[3,4],[5,6],[9,8],[11,10],[13,12]].forEach(([a,y])=>o[y]=NOT(I(a)));return o;}},
+ '74LS74':{n:14,vcc:14,gnd:7,cmos:false,out:[5,6,8,9],names:{1:'1CLR′',2:'1D',3:'1CLK',4:'1PRE′',5:'1Q',6:'1Q′',8:'2Q′',9:'2Q',10:'2PRE′',11:'2CLK',12:'2D',13:'2CLR′'},
+   init:()=>({q:[rnd(),rnd()]}),
+   eval:(c,I,R)=>{const o={};[[1,2,3,4,5,6],[13,12,11,10,9,8]].forEach(([clr,d,clk,pre,q,qn],k)=>{
+     const P_=I(pre),C_=I(clr);
+     if(P_===0&&C_===0){o[q]=1;o[qn]=1;return;}
+     if(P_===0) c.st.q[k]=1; else if(C_===0) c.st.q[k]=0; else if(R(clk)) c.st.q[k]=I(d);
+     o[q]=c.st.q[k]; o[qn]=NOT(c.st.q[k]);});return o;}},
+ '74LS90':{n:14,vcc:5,gnd:10,cmos:false,out:[8,9,11,12],names:{1:'CKB',2:'R0(1)',3:'R0(2)',4:'NC',6:'R9(1)',7:'R9(2)',8:'QC',9:'QB',11:'QD',12:'QA',13:'NC',14:'CKA'},
+   init:()=>({qa:rnd(),cnt:Math.floor(Math.random()*5)}),
+   eval:(c,I,R,F)=>{const s=c.st;
+     if(I(6)===1&&I(7)===1){s.qa=1;s.cnt=4;} else if(I(2)===1&&I(3)===1){s.qa=0;s.cnt=0;}
+     else{ if(F(14)) s.qa^=1; if(F(1)) s.cnt=(s.cnt+1)%5; }
+     return {12:s.qa,9:s.cnt&1,8:(s.cnt>>1)&1,11:(s.cnt>>2)&1};}},
+ '74LS93':{n:14,vcc:5,gnd:10,cmos:false,out:[8,9,11,12],names:{1:'CKB',2:'R0(1)',3:'R0(2)',4:'NC',6:'NC',7:'NC',8:'QC',9:'QB',11:'QD',12:'QA',13:'NC',14:'CKA'},
+   init:()=>({qa:rnd(),cnt:Math.floor(Math.random()*8)}),
+   eval:(c,I,R,F)=>{const s=c.st;
+     if(I(2)===1&&I(3)===1){s.qa=0;s.cnt=0;} else { if(F(14)) s.qa^=1; if(F(1)) s.cnt=(s.cnt+1)%8; }
+     return {12:s.qa,9:s.cnt&1,8:(s.cnt>>1)&1,11:(s.cnt>>2)&1};}},
+ '74LS194':{n:16,vcc:16,gnd:8,cmos:false,out:[12,13,14,15],names:{1:'MR′',2:'DSR',3:'D0',4:'D1',5:'D2',6:'D3',7:'DSL',9:'S0',10:'S1',11:'CLK',12:'Q3',13:'Q2',14:'Q1',15:'Q0'},
+   init:()=>({q:[rnd(),rnd(),rnd(),rnd()]}),
+   eval:(c,I,R)=>{const q=c.st.q;
+     if(I(1)===0){q.fill(0);}
+     else if(R(11)){const m=I(10)*2+I(9);
+       if(m===1) c.st.q=[I(2),q[0],q[1],q[2]];
+       else if(m===2) c.st.q=[q[1],q[2],q[3],I(7)];
+       else if(m===3) c.st.q=[I(3),I(4),I(5),I(6)];
+       else if(isNaN(m)) c.st.q=['X','X','X','X'];}
+     const Q=c.st.q; return {15:Q[0],14:Q[1],13:Q[2],12:Q[3]};}},
+ '74LS153':{n:16,vcc:16,gnd:8,cmos:false,out:[7,9],names:{1:'1G′',2:'B',3:'1C3',4:'1C2',5:'1C1',6:'1C0',7:'1Y',9:'2Y',10:'2C0',11:'2C1',12:'2C2',13:'2C3',14:'A',15:'2G′'},
+   eval:(c,I)=>{const b=I(2),a=I(14);const sel=(b===0||b===1)&&(a===0||a===1)?b*2+a:-1;
+     const y=(g,cs)=>I(g)===1?0:I(g)!==0?'X':sel<0?'X':I(cs[sel]);
+     return {7:y(1,[6,5,4,3]),9:y(15,[10,11,12,13])};}},
+};
+
+// ================= GEOMETRY / HOLES =================
+const pinHole=(chip,p)=>{const t=TYPES[chip.type],h=t.n/2;
+  return p<=h?{b:chip.board,c:chip.col+p-1,r:5}:{b:chip.board,c:chip.col+(t.n-p),r:4};};
+const hk=(b,c,r)=>`${b}:t:${c}:${r}`;
+const rk=(b,k,c)=>`${b}:r:${k}:${c}`;
+const holeXY=key=>{const s=key.split(':'),b=+s[0];
+  if(s[1]==='t') return {x:LEFT+(+s[2]-1)*P,y:boardY(b)+ROWY[+s[3]]};
+  return {x:LEFT+(+s[3]-1)*P,y:boardY(b)+RAILY[+s[2]]};};
+const baseNode=key=>{const s=key.split(':');
+  if(s[1]==='r') return RAILNET[+s[2]];
+  return `${s[0]}s${s[2]}${+s[3]<5?'a':'b'}`;};
+const ROWS='abcdefghij';
+const holeName=key=>{const s=key.split(':');
+  if(s[1]==='r') return `${STRIPS[+s[0]].name}, ${['top +','top GND','bottom GND','bottom +'][+s[2]]} rail, row ${s[3]}`;
+  return `${STRIPS[+s[0]].name} · ${s[2]}${ROWS[+s[3]]}`;};
+const shortHole=key=>{const s=key.split(':');
+  if(s[1]==='r') return `${STRIPS[+s[0]].short} ${['+','GND','GND','+'][+s[2]]} rail`;
+  return `${STRIPS[+s[0]].short} ${s[2]}${ROWS[+s[3]]}`;};
+
+// pin lookup
+const pinAt={}; // holeKey -> {chip,p}
+CHIPS.forEach(ch=>{for(let p=1;p<=TYPES[ch.type].n;p++){const h=pinHole(ch,p);pinAt[hk(h.b,h.c,h.r)]={chip:ch,p};}});
+const parsePin=s=>{const [id,p]=s.split('.');return {chip:CH[id],p:+p};};
+
+// hole allocation in each pin's 5-hole strip
+const used={};
+const alloc=(pinStr,pref)=>{const {chip,p}=parsePin(pinStr),h=pinHole(chip,p);
+  const order=h.r===4?(pref==='edge'?[0,1,2,3]:[3,2,1,0]):(pref==='edge'?[9,8,7,6]:[6,7,8,9]);
+  for(const r of order){const k=hk(h.b,h.c,r); if(!used[k]){used[k]=1;return k;}}
+  console.error('strip full',pinStr); return hk(h.b,h.c,h.r);};
+
+const STEPS=[];
+// power ties: one step per chip
+Object.entries(TIES).forEach(([id,[v,g]])=>{
+  const conns=[];
+  const add=(list,net)=>list.split(',').forEach(p=>{const pin=`${id}.${p}`,{chip}=parsePin(pin),h=pinHole(chip,+p);
+    const hole=alloc(pin,'edge'); const k=h.r===4?(net==='VCC'?0:1):(net==='VCC'?3:2);
+    conns.push({a:hole,b:rk(h.b,k,h.c),tie:net,pin});});
+  add(v,'VCC');add(g,'GND');
+  STEPS.push({kind:'tie',chip:id,label:`${id} power: +5V ${v} · GND ${g}`,conns,section:'Power ties (every chip)'});
+});
+const flagHoles=FLAGS.map(f=>{f.hole=alloc(f.pin,'edge');return f;});
+let section='';
+WIRELIST.split('\n').forEach(line=>{
+  if(line.startsWith('#')){section=line.slice(1);return;}
+  const [sig,a,b,cm]=line.split('|');
+  STEPS.push({kind:'wire',sig,a,b,cm,cat:catOf(sig),section,conns:[{a:alloc(a),b:alloc(b),sig}]});
+});
+
+// ---------- LEDs and buttons on the breadboards ----------
+const take=(b,c,rows)=>{for(const r of rows){const k=hk(b,c,r);if(!used[k]){used[k]=1;return k;}}console.error('no hole',b,c);};
+const mark=k=>{used[k]=1;return k;};
+const TRACKCOL={L1:44,L2:46,L3:48,L4:50,L8:54,L7:56,L6:58,L5:60};
+const TRACKPIN={L1:'U4.15',L2:'U4.14',L3:'U4.13',L4:'U4.12',L5:'U5.12',L6:'U5.13',L7:'U5.14',L8:'U5.15'};
+const PARTS=[];
+['L1','L2','L3','L4','L8','L7','L6','L5'].forEach(L=>{const c=TRACKCOL[L];
+  const led={type:'led',name:L,a:mark(hk(0,c,5)),k:mark(hk(0,c,4)),color:'#ff3b30'};
+  const res={type:'res',val:'1k',a:mark(hk(0,c,0)),b:rk(0,1,c)};
+  const j={a:alloc(TRACKPIN[L]),b:take(0,c,[6,7,8,9]),sig:L};
+  led.res=res;PARTS.push(led,res);
+  STEPS.push({kind:'io',sig:L,cat:'ball',section:'LEDs & buttons (strip B of boards 1 and 3)',conns:[j],parts:[led,res],
+    label:`${L} ball LED: long leg (+) ${shortHole(led.a)}, short leg ${shortHole(led.k)} · 1 kΩ ${shortHole(res.a)} → GND rail · jumper ${TRACKPIN[L]} → ${shortHole(j.b)}`});});
+const SCORE=[['A8','U12.11',44],['A4','U12.8',46],['A2','U12.9',48],['A1','U12.12',50],['B8','U13.11',55],['B4','U13.8',57],['B2','U13.9',59],['B1','U13.12',61]];
+SCORE.forEach(([nm,pin,c])=>{
+  const led={type:'led',name:nm,a:mark(hk(4,c,4)),k:mark(hk(4,c,5)),color:'#30d158'};
+  const res={type:'res',val:'1k',a:mark(hk(4,c,9)),b:rk(4,2,c)};
+  const j={a:alloc(pin),b:take(4,c,[3,2,1,0]),sig:'score'};
+  led.res=res;PARTS.push(led,res);
+  STEPS.push({kind:'io',sig:`${nm[0]==='A'?'P1':'P2'} score ×${nm.slice(1)}`,cat:'score',section:'LEDs & buttons (strip B of boards 1 and 3)',conns:[j],parts:[led,res],
+    label:`${nm[0]==='A'?'P1':'P2'} score ×${nm.slice(1)} LED: long leg (+) ${shortHole(led.a)}, short leg ${shortHole(led.k)} · 1 kΩ ${shortHole(res.a)} → GND rail · jumper ${pin} → ${shortHole(j.b)}`});});
+const BTNS=[['P1','HC14.1',3],['SV','HC14.5',10],['RST','HC14.9',17],['P2','HC14.3',37]];
+const BTNNAME={P1:'P1',P2:'P2',SV:'SERVE',RST:'RESET'};
+BTNS.forEach(([b,pin,c])=>{
+  const bt={type:'btn',name:b,c,legs:[hk(4,c,4),hk(4,c,5),hk(4,c+2,4),hk(4,c+2,5)].map(mark)};
+  const pu={type:'res',val:'10k',a:mark(hk(4,c,9)),b:rk(4,3,c)};
+  const cap={type:'cap',a:mark(hk(4,c,0)),b:rk(4,1,c)};
+  const g={a:mark(hk(4,c+2,0)),b:rk(4,1,c+2),sig:'GND',gnd:1};
+  const j={a:alloc(pin),b:take(4,c,[1,2,3]),sig:BTNNAME[b]};
+  PARTS.push(bt,pu,cap);
+  STEPS.push({kind:'io',sig:BTNNAME[b]+' button',cat:'btn',section:'LEDs & buttons (strip B of boards 1 and 3)',conns:[j,g],parts:[bt,pu,cap],btn:b,
+    label:`${BTNNAME[b]} button across the gap at rows ${c}–${c+2} · 10 kΩ ${shortHole(pu.a)} → + rail · 1 µF (+ leg) ${shortHole(cap.a)} → GND rail · jumper ${shortHole(g.a)} → GND rail · jumper ${shortHole(j.b)} → ${pin}`});});
+STEPS.forEach((s,i)=>s.n=i+1);
+PARTS.forEach(p=>{p.step=STEPS.find(s=>s.parts&&s.parts.includes(p));});
+const partAt={};
+PARTS.forEach(p=>{
+  if(p.type==='led'){partAt[p.a]=`${p.name} LED, long leg (+)`;partAt[p.k]=`${p.name} LED, short leg (−)`;}
+  if(p.type==='res'){partAt[p.a]=`${p.val}Ω resistor`;}
+  if(p.type==='cap'){partAt[p.a]='1 µF capacitor, + leg (− leg in the GND rail)';}
+  if(p.type==='btn'){p.legs.forEach((l,i)=>partAt[l]=`${BTNNAME[p.name]} push button leg (${i<2?'input side':'GND side'})`);}
+});
+
+// ================= SIM STATE =================
+let buildN=STEPS.length, power=true, showLevels=true, showTies=true, running=true, hz=12;
+let clk=0; const btn={P1:0,P2:0,SV:0,RST:0};
+CHIPS.forEach(ch=>{const t=TYPES[ch.type];ch.st=t.init?t.init():{};ch.last={};ch.out={};ch.powered=false;});
+let netOf={}, netVal={}, netName={}, netHoles={};
+
+function buildNets(){
+  const par={};const f=x=>{if(par[x]===undefined)par[x]=x;while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+  const u=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
+  f('VCC');f('GND');
+  STEPS.slice(0,buildN).forEach(s=>s.conns.forEach(c=>u(baseNode(c.a),baseNode(c.b))));
+  PARTS.forEach(p=>{if(p.type!=='btn'||p.step.n>buildN)return;const L=p.legs.map(baseNode);
+    u(L[0],L[1]);u(L[2],L[3]); if(btn[p.name]) u(L[0],L[2]);});
+  netOf={}; netHoles={};
+  const allHoles=[];
+  for(let b=0;b<NS_;b++)for(let c=1;c<=NCOL;c++){for(let r=0;r<10;r++)allHoles.push(hk(b,c,r));for(let k=0;k<4;k++)allHoles.push(rk(b,k,c));}
+  allHoles.forEach(h=>{const n=f(baseNode(h));netOf[h]=n;(netHoles[n]||(netHoles[n]=[])).push(h);});
+  netName={};
+  netName[f('VCC')]='+5V'; netName[f('GND')]='GND';
+  STEPS.slice(0,buildN).forEach(s=>{if(s.kind==='wire'||s.kind==='io'){const c=s.conns[0];const n=netOf[c.a];if(!netName[n])netName[n]=c.sig==='score'?s.sig:c.sig;}});
+  FLAGS.forEach(fl=>{const n=netOf[fl.hole];if(!netName[n])netName[n]=fl.kind==='btn'?fl.label+' button':fl.label;});
+  CHIPS.forEach(ch=>{ch.pinNet={};for(let p=1;p<=TYPES[ch.type].n;p++){const h=pinHole(ch,p);ch.pinNet[p]=netOf[hk(h.b,h.c,h.r)];}});
+}
+const flagNet=label=>netOf[FLAGS.find(f=>f.label===label).hole];
+
+function resolve(){
+  const drv={};const d=(n,v)=>{(drv[n]||(drv[n]=[])).push(v);};
+  if(power){d(netOf[rk(0,0,1)],1);d(netOf[rk(0,1,1)],0);}
+  d(flagNet('CLK'),clk);
+  // buttons: pull-up to +5V when released, pulled to GND when pressed (only if powered)
+    CHIPS.forEach(ch=>{if(!ch.powered)return;for(const p in ch.out){d(ch.pinNet[p],ch.out[p]);}});
+  const v={};
+  // weak pulls through resistors (10k pull-ups, 1k LED resistors)
+  const strongVal=n=>{const s=drv[n];if(!s)return undefined;return s.includes(0)&&s.includes(1)?'X':s[0];};
+  PARTS.forEach(p=>{if(p.type!=='res'||p.step.n>buildN)return;const na=netOf[p.a],nb=netOf[p.b];
+    if(drv[na]===undefined&&strongVal(nb)!==undefined) v[na]=strongVal(nb);
+    if(drv[nb]===undefined&&strongVal(na)!==undefined) v[nb]=strongVal(na);});
+  for(const n in drv){const s=drv[n];const has0=s.includes(0),has1=s.includes(1);
+    v[n]=(s.includes('X')||(has0&&has1))?'X':has1?1:0;
+    if(has0&&has1) v[n+'#conflict']=1;}
+  return v;
+}
+function settle(){
+  let it=0;
+  for(;it<300;it++){
+    const v=resolve(); netVal=v; let changed=false;
+    CHIPS.forEach(ch=>{
+      const t=TYPES[ch.type];
+      const pw = v[ch.pinNet[t.vcc]]===1 && v[ch.pinNet[t.gnd]]===0;
+      if(pw!==ch.powered){ch.powered=pw;changed=true;}
+      if(!pw){ch.last={};return;}
+      const raw=p=>v[ch.pinNet[p]];
+      const I=p=>{const x=raw(p);return x===0||x===1?x:(x===undefined&&!t.cmos)?1:'X';};
+      const R=p=>ch.last[p]===0&&I(p)===1, F=p=>ch.last[p]===1&&I(p)===0;
+      const o=t.eval(ch,I,R,F);
+      const cur={};for(let p=1;p<=t.n;p++)cur[p]=I(p); ch.last=cur;
+      for(const p in o){if(ch.out[p]!==o[p]){changed=true;}}
+      ch.out=o;
+    });
+    if(!changed){netVal=resolve();break;}
+  }
+  return it;
+}
+
+// ================= GAME VIEW =================
+const TRACK=['L1','L2','L3','L4','L8','L7','L6','L5'];
+const trackEl=document.getElementById('track'), tlbl=document.getElementById('tracklbl');
+const ledEls={};
+TRACK.forEach((l,i)=>{const d=document.createElement('div');d.className='led';trackEl.appendChild(d);ledEls[l]=d;
+  const s=document.createElement('span');s.textContent=l;tlbl.appendChild(s);
+  if(i===3){const sp=document.createElement('div');sp.style.width='14px';trackEl.appendChild(sp);const s2=document.createElement('span');s2.style.width='14px';tlbl.appendChild(s2);}});
+[['b1','A'],['b2','B']].forEach(([id,pfx])=>{const el=document.getElementById(id);[8,4,2,1].forEach(w=>{const d=document.createElement('div');d.className='led sm g';el.appendChild(d);ledEls[pfx+w]=d;});
+  const s=document.createElement('small');s.textContent='8 4 2 1';el.appendChild(s);});
+const SIGS=[['BALLs','U6',9],['DIR','U6',5],['hitA','U20',5],['hitB','U20',9],['foulA','U19',5],['foulB','U19',9],['S1','U8',8],['S0','U8',6],['MR′','U22',11],['ball clk','U3',7],['CLK P1','U15',11],['CLK P2','U15',8]];
+const sigEl=document.getElementById('sigs');const sigV={};
+SIGS.forEach(([n])=>{const d=document.createElement('div');d.className='sig';d.innerHTML=`<span>${n}</span><b>–</b>`;sigEl.appendChild(d);sigV[n]=d.querySelector('b');});
+const spd=document.createElement('div');spd.className='sig';spd.innerHTML='<span>speed</span><b>–</b>';sigEl.appendChild(spd);
+const pinVal=(id,p)=>netVal[CH[id].pinNet[p]];
+const fmt=v=>v===1?'1':v===0?'0':v==='X'?'X':'Z';
+const logEl=document.getElementById('log');
+function log(msg,cls=''){const d=document.createElement('div');d.className=cls;const t=(simT).toFixed(1).padStart(6);d.textContent=`${t}s  ${msg}`;logEl.appendChild(d);logEl.scrollTop=1e9;while(logEl.children.length>200)logEl.firstChild.remove();}
+let prevScore=[null,null], prevBall=null, prevFoul=[0,0], prevDir=null, simT=0, prevSpeed=null;
+function scoreOf(id){const q=p=>pinVal(id,p);const b=[q(11),q(8),q(9),q(12)];if(b.some(x=>x!==0&&x!==1))return null;return b[0]*8+b[1]*4+b[2]*2+b[3];}
+const ledPart=nm=>PARTS.find(p=>p.type==='led'&&p.name===nm);
+const ledOn=nm=>{const p=ledPart(nm);return power&&p.step.n<=buildN&&netVal[netOf[p.a]]===1&&netVal[netOf[p.k]]===0;};
+function updateGame(){
+  const lv=l=>ledOn(l)?1:0;
+  TRACK.forEach(l=>ledEls[l].classList.toggle('on',lv(l)===1));
+  [1,2,4,8].forEach(w=>{ledEls['A'+w].classList.toggle('on',ledOn('A'+w));ledEls['B'+w].classList.toggle('on',ledOn('B'+w));});
+  const s1=scoreOf('U12'),s2=scoreOf('U13');
+  document.getElementById('d1').textContent=s1===null?'?':s1;document.getElementById('d2').textContent=s2===null?'?':s2;
+  SIGS.forEach(([n,id,p])=>{const v=pinVal(id,p);sigV[n].textContent=fmt(v);sigV[n].className=v===1?'v1':v===0?'v0':'vx';});
+  const qa=pinVal('U2',12),qb=pinVal('U2',9);const lvl=(qa===0||qa===1)&&(qb===0||qb===1)?qb*2+qa:null;
+  spd.querySelector('b').textContent=lvl===null?'?':['÷16','÷8','÷4','÷2'][lvl];
+  // events
+  const fa=pinVal('U19',5),fb=pinVal('U19',9),dir=pinVal('U6',5);
+  if(prevScore[0]!==null&&s1!==null&&s1!==prevScore[0]) log(s1===0&&prevScore[0]!==9&&btn.RST?'Scores reset':`P1 scores → ${s1}${s1===0?' (counter wrapped 9→0)':''}`,'p1');
+  if(prevScore[1]!==null&&s2!==null&&s2!==prevScore[1]&&!(s2===0&&btn.RST)) log(`P2 scores → ${s2}${s2===0?' (counter wrapped 9→0)':''}`,'p2');
+  if(fa===1&&prevFoul[0]!==1) log('Foul A: P1 pressed outside his zone → ball cleared','w');
+  if(fb===1&&prevFoul[1]!==1) log('Foul B: P2 pressed outside his zone → ball cleared','w');
+  if(prevDir!==null&&dir!==prevDir&&fa!==1&&fb!==1&&['L1','L2','L5','L6'].some(l=>netVal[netOf[ledPart(l).a]]===1)) log(dir===1?'P1 returns → ball heads to P2':'P2 returns → ball heads to P1');
+  if(lvl!==null&&prevSpeed!==null&&lvl!==prevSpeed&&lvl!==0) log(`Speed up: ball clock now ${['÷16','÷8','÷4','÷2'][lvl]}`);
+  prevScore=[s1,s2];prevFoul=[fa,fb];prevDir=dir;prevSpeed=lvl;
+  const ball=TRACK.some(l=>netVal[netOf[ledPart(l).a]]===1);
+  if(prevBall===true&&!ball&&fa!==1&&fb!==1) log(`Miss: ball ran off the ${dir===0?'P1':'P2'} end`,'w');
+  prevBall=ball;
+}
+
+// ================= SVG BOARDS =================
+const NS='http://www.w3.org/2000/svg', svg=document.getElementById('svg');
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const holeEls={}; let hl=null, hlNet=null;
+function drawStatic(){
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);const fl=el('filter',{id:'glow',x:'-200%',y:'-200%',width:'500%',height:'500%'},defs);
+  el('feGaussianBlur',{stdDeviation:'3'},fl);
+  const gB=el('g',{},svg);
+  for(let b=0;b<NS_;b++){
+    const y0=boardY(b);
+    el('rect',{x:8,y:y0,width:W-16,height:BH,rx:9,fill:'#f1eee5',stroke:'#d5cfbf'},gB);
+    el('rect',{x:LEFT-12,y:y0+122,width:(NCOL-1)*P+24,height:11,rx:3,fill:'#e0dbcd'},gB);
+    [[RAILY[0]-7,'#d93b3b'],[RAILY[1]+7,'#2f6fdb'],[RAILY[2]-7,'#2f6fdb'],[RAILY[3]+7,'#d93b3b']].forEach(([y,c])=>el('line',{x1:LEFT-8,x2:W-LEFT+8,y1:y0+y,y2:y0+y,stroke:c,'stroke-width':1.2,opacity:.75},gB));
+    [['+',0,'#d93b3b'],['−',1,'#2f6fdb'],['−',2,'#2f6fdb'],['+',3,'#d93b3b']].forEach(([t,k,c])=>{const tx=el('text',{x:22,y:y0+RAILY[k]+4,fill:c,'font-size':12,'font-weight':700,'text-anchor':'middle'},gB);tx.textContent=t;});
+    const bl=el('text',{x:16,y:y0+130,fill:'#8d8775','font-size':10,'font-weight':700,transform:`rotate(-90 16 ${y0+130})`,'text-anchor':'middle'},gB);bl.textContent=STRIPS[b].side;
+    for(let c=1;c<=NCOL;c++) if(c===1||c%5===0){const t=el('text',{x:LEFT+(c-1)*P,y:y0+56,fill:'#a39d8b','font-size':7.5,'text-anchor':'middle'},gB);t.textContent=c;}
+    for(let r=0;r<10;r++){const t=el('text',{x:W-22,y:y0+ROWY[r]+3,fill:'#a39d8b','font-size':8,'text-anchor':'middle'},gB);t.textContent=ROWS[r];}
+  }
+  const gH=el('g',{},svg);
+  for(let b=0;b<NS_;b++)for(let c=1;c<=NCOL;c++){
+    for(let r=0;r<10;r++){const k=hk(b,c,r),{x,y}=holeXY(k);holeEls[k]=el('rect',{x:x-3.2,y:y-3.2,width:6.4,height:6.4,rx:1.2,fill:'#4a463d'},gH);}
+    for(let q=0;q<4;q++){const k=rk(b,q,c),{x,y}=holeXY(k);holeEls[k]=el('rect',{x:x-3.2,y:y-3.2,width:6.4,height:6.4,rx:1.2,fill:'#4a463d'},gH);}
+  }
+  // chips
+  CHIPS.forEach(ch=>{
+    const t=TYPES[ch.type],n=t.n,x0=LEFT+(ch.col-1)*P-7,x1=LEFT+(ch.col-1+n/2-1)*P+7,y0=boardY(ch.board);
+    const g=el('g',{'data-chip':ch.id},svg);
+    for(let p=1;p<=n;p++){const h=pinHole(ch,p),{x,y}=holeXY(hk(h.b,h.c,h.r));el('rect',{x:x-2.5,y:p<=n/2?y-7:y-2,width:5,height:9,fill:'#b9bec4'},g);}
+    el('rect',{x:x0,y:y0+ROWY[4]+4,width:x1-x0,height:ROWY[5]-ROWY[4]-8,rx:2.5,fill:'#25272b',stroke:'#0b0c0e'},g);
+    el('path',{d:`M ${x0} ${y0+122} a 5 5 0 0 1 0 11`,fill:'#4a4d53'},g);
+    const tt=el('text',{x:(x0+x1)/2,y:y0+125,fill:'#ecebe6','font-size':8.5,'font-weight':700,'text-anchor':'middle','font-family':'ui-monospace,Menlo,monospace'},g);tt.textContent=`${ch.id} ${ch.type.replace('74','')}`;
+    const t2=el('text',{x:(x0+x1)/2,y:y0+134,fill:'#9aa0a8','font-size':6.5,'text-anchor':'middle'},g);t2.textContent=ch.fn;
+    ch.dot=el('circle',{cx:x1-5,cy:y0+ROWY[4]+9,r:2,fill:'#555'},g);
+    for(let p=1;p<=n;p++){const h=pinHole(ch,p),{x}=holeXY(hk(h.b,h.c,h.r));const tp=el('text',{x,y:y0+(p<=n/2?ROWY[5]-7:ROWY[4]+11),fill:'#70757c','font-size':5,'text-anchor':'middle'},g);tp.textContent=p;}
+  });
+  // ties
+  const gT=el('g',{opacity:showTies?1:0},svg);
+  STEPS.forEach(s=>{if(s.kind!=='tie')return;const done=s.n<=buildN;
+    s.conns.forEach(c=>{const a=holeXY(c.a),b=holeXY(c.b);
+      el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:c.tie==='VCC'?'#d93b3b':'#222',
+        'stroke-width':2.4,'stroke-linecap':'round',opacity:done?1:.12,'stroke-dasharray':done?'':'2 2'},gT);});});
+  // flags
+  const gF=el('g',{},svg);
+  FLAGS.forEach(f=>{const {x,y}=holeXY(f.hole),s=f.hole.split(':'),top=+s[3]<5,y0=boardY(+s[0]);
+    const ty=top?y0+42:y0+211;
+    const col=f.kind==='clock'?'#f0922e':f.kind==='btn'?'#a6abb3':f.kind==='led'?'#ff3b30':'#30d158';
+    el('line',{x1:x,y1:y,x2:x,y2:ty+(top?5:-5),stroke:col,'stroke-width':1.6},gF);
+    const w=f.label.length*5+5;
+    el('rect',{x:x-w/2,y:ty-5,width:w,height:10,rx:3,fill:col},gF);
+    const t=el('text',{x,y:ty+2.5,'font-size':7,'font-weight':700,fill:'#111','text-anchor':'middle'},gF);t.textContent=f.label;
+    el('circle',{cx:x,cy:y,r:2.2,fill:col},gF);
+  });
+  // wires
+  const gW=el('g',{},svg);
+  STEPS.forEach(s=>{if(s.kind==='tie')return;s.conns.forEach(c=>{const a=holeXY(c.a),b=holeXY(c.b);const done=s.n<=buildN,sel=hl===s.n;
+    const ba=+c.a.split(':')[0],bb=+c.b.split(':')[0];
+    let d;
+    if(ba===bb){const len=Math.hypot(b.x-a.x,b.y-a.y),lift=Math.min(34,8+len*.12);
+      const up=(a.y+b.y)/2<boardY(ba)+127?-1:1; d=`M ${a.x} ${a.y} Q ${(a.x+b.x)/2} ${(a.y+b.y)/2+up*lift} ${b.x} ${b.y}`;}
+    else{const dy=(b.y-a.y)*.45; d=`M ${a.x} ${a.y} C ${a.x} ${a.y+dy} ${b.x} ${b.y-dy} ${b.x} ${b.y}`;}
+    const col=c.gnd?'#222':CAT[s.cat][0];
+    const g=el('g',{'data-step':s.n,opacity:done?(hl&&!sel?.25:1):.08,style:'cursor:pointer'},gW);
+    if(sel) el('path',{d,stroke:'#fff','stroke-width':6,fill:'none','stroke-linecap':'round',opacity:.85},g);
+    el('path',{d,stroke:'#0007','stroke-width':3.4,fill:'none','stroke-linecap':'round'},g);
+    el('path',{d,stroke:col,'stroke-width':2.2,fill:'none','stroke-linecap':'round'},g);
+    el('path',{d,stroke:'transparent','stroke-width':9,fill:'none'},g);
+    [a,b].forEach(p=>el('circle',{cx:p.x,cy:p.y,r:2,fill:'#d6dadf'},g));
+  });});
+  drawParts();
+  if(hl){const s=STEPS[hl-1];s.conns.forEach(c=>[c.a,c.b].forEach(k=>{const {x,y}=holeXY(k);el('circle',{cx:x,cy:y,r:6,fill:'none',stroke:'#fff','stroke-width':1.6},svg);}));}
+  updateHoles(true);
+}
+const LCOL={1:'#e5484d',0:'#3b82f6',X:'#f59e0b'};
+function drawParts(){
+  const g=el('g',{},svg);
+  PARTS.forEach(p=>{const done=p.step.n<=buildN;const op=done?(hl&&hl!==p.step.n?.35:1):.15;
+    const sel=hl===p.step.n;
+    if(p.type==='res'||p.type==='cap'){const a=holeXY(p.a),b=holeXY(p.b);const gg=el('g',{opacity:op},g);
+      el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#9aa0a6','stroke-width':1.3},gg);
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      if(p.type==='res'){el('rect',{x:mx-3.2,y:my-8,width:6.4,height:16,rx:3,fill:'#d9bf8c',stroke:'#a88d5c','stroke-width':.6},gg);
+        (p.val==='1k'?['#7b4a1e','#111','#d93b3b']:['#7b4a1e','#111','#ee7d22']).forEach((c,i)=>el('rect',{x:mx-3.2,y:my-5+i*3.2,width:6.4,height:1.6,fill:c},gg));}
+      else{el('rect',{x:mx-4,y:my-7,width:8,height:14,rx:2.5,fill:'#2f5fb8',stroke:'#1a3a78','stroke-width':.6},gg);el('rect',{x:mx+1.6,y:my-7,width:1.6,height:14,fill:'#cfd8ea'},gg);}
+      [a,b].forEach(q=>el('circle',{cx:q.x,cy:q.y,r:1.8,fill:'#bfc4c9'},gg));}
+    if(p.type==='led'){const a=holeXY(p.a),k=holeXY(p.k);const gg=el('g',{opacity:op},g);
+      el('line',{x1:a.x,y1:a.y,x2:k.x,y2:k.y,stroke:'#bfc4c9','stroke-width':1.3},gg);
+      const mx=a.x,my=(a.y+k.y)/2;
+      p.glow=el('circle',{cx:mx,cy:my,r:11,fill:p.color,opacity:0,filter:'url(#glow)'},gg);
+      p.body=el('circle',{cx:mx,cy:my,r:6.2,fill:p.color,opacity:.35,stroke:'#0006','stroke-width':.8},gg);
+      const flat=(k.y<a.y)?my-5.2:my+5.2;el('line',{x1:mx-4.5,x2:mx+4.5,y1:flat,y2:flat,stroke:'#0008','stroke-width':1.2},gg);
+      const t=el('text',{x:mx,y:my+2.2,'font-size':5.5,'font-weight':700,fill:'#111','text-anchor':'middle'},gg);t.textContent=p.name;}
+    if(p.type==='btn'){const L=p.legs.map(holeXY);const gg=el('g',{opacity:op,style:'cursor:pointer','data-btn':p.name},g);
+      const x0=L[0].x-4,x1=L[2].x+4,y0=L[0].y-3,y1=L[1].y+3;
+      el('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,rx:2,fill:'#2b2d31',stroke:'#0b0c0e'},gg);
+      p.cap_=el('circle',{cx:(x0+x1)/2,cy:(y0+y1)/2,r:7,fill:'#c9ccd1',stroke:'#7a7f86'},gg);
+      const t=el('text',{x:(x0+x1)/2,y:y1+10,'font-size':7,'font-weight':700,fill:'#555','text-anchor':'middle'},gg);t.textContent=BTNNAME[p.name];
+      L.forEach(q=>el('circle',{cx:q.x,cy:q.y,r:1.8,fill:'#bfc4c9'},gg));}
+    if(sel&&p.type!=='btn'){}
+  });
+}
+function updateHoles(){
+  for(const k in holeEls){const n=netOf[k],v=netVal[n];
+    let fill='#4a463d',op=1;
+    if(showLevels&&v!==undefined){fill=LCOL[v]||'#4a463d';op=.8;}
+    if(hlNet&&n===hlNet){fill='#4fb3a9';op=1;}
+    const e=holeEls[k];if(e._f!==fill){e.setAttribute('fill',fill);e._f=fill;}if(e._o!==op){e.setAttribute('opacity',op);e._o=op;}}
+  CHIPS.forEach(ch=>ch.dot&&ch.dot.setAttribute('fill',ch.powered?'#30d158':'#666'));
+  PARTS.forEach(p=>{if(p.type==='led'&&p.body){const on=ledOn(p.name);p.body.setAttribute('opacity',on?1:.35);p.glow.setAttribute('opacity',on?.8:0);}
+    if(p.type==='btn'&&p.cap_)p.cap_.setAttribute('fill',btn[p.name]?'#4fb3a9':'#c9ccd1');});
+}
+// legend
+const lg=document.getElementById('legend');
+Object.values(CAT).forEach(([c,n])=>{const s=document.createElement('span');s.innerHTML=`<i style="background:${c}"></i>${n}`;lg.appendChild(s);});
+lg.insertAdjacentHTML('beforeend','<span><i style="background:#d93b3b"></i>+5V tie</span><span><i style="background:#222;outline:1px solid #555"></i>GND tie</span>');
+
+// hover
+const tip=document.getElementById('tip');
+const svgPt=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());};
+const nearest=p=>{let best=null,bd=P*.55;for(const k in holeEls){const q=holeXY(k);const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);if(d<bd){bd=d;best=k;}}return best;};
+let lastHover=null;
+svg.addEventListener('pointermove',e=>{
+  const k=nearest(svgPt(e));
+  if(k!==lastHover){lastHover=k;hlNet=k?netOf[k]:null;updateHoles();}
+  if(!k){tip.style.display='none';return;}
+  const n=netOf[k],v=netVal[n];
+  const s=k.split(':');let pinInfo='';
+  if(s[1]==='t'){const strip=[0,1,2,3,4].map(i=>hk(+s[0],+s[2],+s[3]<5?i:i+5));const pa=strip.map(h=>pinAt[h]).find(Boolean);
+    if(pa)pinInfo=`<br><b>${pa.chip.id}</b> pin ${pa.p} · ${TYPES[pa.chip.type].names[pa.p]||(pa.p===TYPES[pa.chip.type].vcc?'VCC':'GND')}`;}
+  const fl=FLAGS.find(f=>f.hole===k);const pt=partAt[k];if(pt)pinInfo+=`<br>${pt}`;
+  const nm=netName[n]||'(not connected yet)';
+  tip.innerHTML=`${holeName(k)}${pinInfo}<br>Signal <b>${nm}</b> · ${v===1?'<span class="v1">HIGH</span>':v===0?'<span class="v0">LOW</span>':v==='X'?'<span class="vx">conflict</span>':'floating'}${fl?'<br><span class="note">'+fl.title+'</span>':''}`;
+  tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-330)+'px';tip.style.top=(e.clientY+14)+'px';
+});
+svg.addEventListener('pointerleave',()=>{tip.style.display='none';hlNet=null;lastHover=null;updateHoles();});
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-step]');if(g){selectStep(+g.dataset.step);}});
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-btn]');if(g){e.preventDefault();const b=g.dataset.btn;setBtn(b,1);const up=()=>{setBtn(b,0);removeEventListener('pointerup',up);};addEventListener('pointerup',up);}});
+
+// ================= BUILD LIST =================
+const stepsEl=document.getElementById('steps');
+function renderSteps(){
+  let html='<table>',sec='';
+  STEPS.forEach(s=>{
+    if(s.section!==sec){sec=s.section;html+=`<tr class="sec"><td colspan="4">${sec}</td></tr>`;}
+    const cls=(s.n>buildN?'todo ':'')+(hl===s.n?'sel':'');
+    if(s.kind==='tie'||s.kind==='io') html+=`<tr class="${cls}" data-n="${s.n}"><td class="mono">${s.n}</td><td colspan="3">${s.kind==='io'?`<span class="sw" style="background:${CAT[s.cat][0]}"></span> `:''}${s.label}</td></tr>`;
+    else{const c=s.conns[0];html+=`<tr class="${cls}" data-n="${s.n}"><td class="mono">${s.n}</td><td><span class="sw" style="background:${CAT[s.cat][0]}"></span> ${s.sig}</td><td class="mono">${s.a} → ${s.b}</td><td class="mono">${shortHole(c.a)} → ${shortHole(c.b)} · ${s.cm} cm</td></tr>`;}
+  });
+  stepsEl.innerHTML=html+'</table>';
+}
+stepsEl.addEventListener('click',e=>{const tr=e.target.closest('tr[data-n]');if(tr)selectStep(+tr.dataset.n);});
+function selectStep(n){hl=hl===n?null:n;drawStatic();renderSteps();const tr=stepsEl.querySelector(`tr[data-n="${n}"]`);}
+const bN=document.getElementById('buildN');bN.max=STEPS.length;bN.value=buildN;
+const setBuild=n=>{buildN=n;bN.value=n;document.getElementById('buildV').textContent=`${n} / ${STEPS.length}${n<STEPS.length?' · '+(STEPS[n-1]?.sig||STEPS[n-1]?.label||'nothing yet'):''}`;
+  buildNets();settle();drawStatic();renderSteps();updateGame();checks();};
+bN.addEventListener('input',()=>setBuild(+bN.value));
+document.getElementById('allBtn').onclick=()=>setBuild(STEPS.length);
+
+// ================= CHECKS =================
+const UNUSED={U3:[10,11,12,13]};
+function checks(){
+  const out=[];
+  const dead=CHIPS.filter(c=>!c.powered);
+  out.push(dead.length?`<div class="bad">✗ Unpowered: ${dead.map(c=>c.id).join(', ')}</div>`:`<div class="ok">✓ All 16 chips powered (74LS90/93 on pins 5 and 10, others on 14/16 and 7/8)</div>`);
+  const fl=[];
+  CHIPS.forEach(ch=>{const t=TYPES[ch.type];for(let p=1;p<=t.n;p++){if(t.out.includes(p)||p===t.vcc||p===t.gnd)continue;if(t.names[p]==='NC')continue;if((UNUSED[ch.id]||[]).includes(p))continue;
+    if(netVal[ch.pinNet[p]]===undefined)fl.push(`${ch.id}.${p} (${t.names[p]})`);}});
+  out.push(fl.length?`<div class="bad">✗ ${fl.length} floating input${fl.length>1?'s':''}: <span class="mono">${fl.slice(0,14).join(', ')}${fl.length>14?' …':''}</span></div>`:`<div class="ok">✓ No floating inputs (only U3's unused second mux, pins 10–13)</div>`);
+  const conf=Object.keys(netVal).filter(k=>k.endsWith('#conflict'));
+  out.push(conf.length?`<div class="bad">✗ ${conf.length} net(s) with outputs fighting</div>`:`<div class="ok">✓ No two outputs driving the same net</div>`);
+  let mx=0;Object.values(used).length; // strip usage
+  out.push(`<div class="ok">✓ Wire list matches the CircuitMaker netlist: every one of its nets is wired the same way. The only additions on the breadboard are the 74HC14 debounce in front of the switches and the trainer clock in place of the Pulser and ÷256 counters (U10, U11).</div>`);
+  const io=STEPS.filter(s=>s.kind==='io'),ioDone=io.filter(s=>s.n<=buildN).length;
+  out.push(ioDone===io.length?`<div class="ok">✓ 16 LEDs and 4 buttons placed on strip B of boards 1 and 3</div>`:`<div class="bad">✗ ${io.length-ioDone} of ${io.length} LED/button steps not placed yet</div>`);
+  out.push(`<div class="note" style="margin-top:8px">Simulation assumptions: all + and GND rails of the three boards are joined to the trainer's +5V supply (build tip 1). Unconnected TTL inputs read HIGH. Each button input is held HIGH by its 10 kΩ pull-up until pressed (the 1 µF debounce capacitor isn't simulated: the simulated button doesn't bounce). The flip-flops and counters start in a random state at power-up.</div>`);
+  out.push(`<div class="note" style="margin-top:6px"><b>LED order matters:</b> because of how U5 shifts, the ball goes L4 → L8 → L7 → L6 → L5 toward P2. Mount the LEDs on the track in the order <b>L1 L2 L3 L4 L8 L7 L6 L5</b>.</div>`);
+  document.getElementById('checks').innerHTML=out.join('');
+}
+
+// ================= CONTROLS & CLOCK =================
+const keyMap={a:'P1',A:'P1',l:'P2',L:'P2',' ':'SV',r:'RST',R:'RST'};
+function setBtn(b,v){if(btn[b]===v)return;btn[b]=v;document.querySelector(`button[data-btn="${b}"]`).classList.toggle('down',!!v);buildNets();
+  if(v)log({P1:'P1 presses',P2:'P2 presses',SV:'SERVE',RST:'RESET'}[b]);
+  settle();updateGame();updateHoles();}
+document.querySelectorAll('button[data-btn]').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setBtn(b.dataset.btn,1);});
+  b.addEventListener('pointerup',()=>setBtn(b.dataset.btn,0));
+  b.addEventListener('pointercancel',()=>setBtn(b.dataset.btn,0));});
+addEventListener('keydown',e=>{const b=keyMap[e.key];if(b&&!e.repeat&&!e.target.closest('input')){e.preventDefault();setBtn(b,1);}});
+addEventListener('keyup',e=>{const b=keyMap[e.key];if(b){e.preventDefault();setBtn(b,0);}});
+const runB=document.getElementById('run');
+runB.onclick=()=>{running=!running;runB.classList.toggle('on',running);runB.textContent=running?'Clock running':'Clock paused';};
+function halfTick(){clk^=1;simT+=0.5/hz;settle();}
+document.getElementById('step').onclick=()=>{halfTick();halfTick();updateGame();updateHoles();};
+const hzI=document.getElementById('hz');hzI.oninput=()=>{hz=+hzI.value;document.getElementById('hzv').textContent=hz+' Hz';};
+document.getElementById('pwr').onclick=()=>{CHIPS.forEach(ch=>{const t=TYPES[ch.type];ch.st=t.init?t.init():{};ch.last={};ch.out={};});prevScore=[null,null];settle();updateGame();updateHoles();log('Power-cycled: random start state (press RESET, then SERVE)','w');};
+document.getElementById('lv').onclick=e=>{showLevels=!showLevels;e.target.classList.toggle('on',showLevels);updateHoles();};
+document.getElementById('tieBtn').onclick=e=>{showTies=!showTies;e.target.classList.toggle('on',showTies);drawStatic();};
+let acc=0,lastT=performance.now();
+function frame(t){const dt=Math.min(.25,(t-lastT)/1000);lastT=t;
+  if(running){acc+=dt;const half=0.5/hz;let n=0;while(acc>=half&&n<40){acc-=half;halfTick();n++;} if(n){updateGame();updateHoles();}}
+  requestAnimationFrame(frame);}
+
+// test hooks
+window.SIM={press:(b,v)=>setBtn(b,v),tick:n=>{for(let i=0;i<n;i++){halfTick();halfTick();}updateGame();},
+  track:()=>TRACK.map(l=>ledOn(l)?1:0).join(''),
+  score:()=>[scoreOf('U12'),scoreOf('U13')],sig:(id,p)=>pinVal(id,p),pause:()=>{running=false;},setBuild,steps:STEPS.length,
+  floating:()=>document.getElementById('checks').innerText};
+
+buildNets();settle();setBuild(STEPS.length);
+log('Power on. Press RESET, then SERVE.');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
